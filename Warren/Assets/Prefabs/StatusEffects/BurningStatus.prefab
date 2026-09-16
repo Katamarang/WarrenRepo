@@ -16,7 +16,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &8424931229210950537
 Transform:
   m_ObjectHideFlags: 0
@@ -44,8 +44,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d9037e1b6e0e3645b6700b9b010f765, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireStatus
-  UIElement: {fileID: 0}
   DamageType: 1
-  effectLength: 1.5
-  damage: 2
-  damageTickSpeed: 0.4
+  effectLength: 3
+  damage: 5
+  damageTickSpeed: 0.5

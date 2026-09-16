@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class EnemyStats : MonoBehaviour, IStats
+public class EnemyStats : MonoBehaviour
 {
     // subclass of EntityStats. It will be used to store the enemy's stats and cards and handles card loading.
 

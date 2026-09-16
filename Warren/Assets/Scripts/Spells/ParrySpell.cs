@@ -2,15 +2,14 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-[CreateAssetMenu(fileName = "New Parry", menuName = "Spells/Abilities/Parries/Base Parry")]
-public class ParrySpell : AbilitySpell
+public class ParrySpell : AbilitySpell, IBlockDamage
 {
     EntityResource resources;
 
     [Header("Parry")]
     public bool IsParrying;
 
-    public override void Initialised(EntitySpell spell)
+    public override void Initialised(EntitySpells spell)
     {
         resources = spell.GetComponent<EntityResource>();
 
@@ -31,7 +30,7 @@ public class ParrySpell : AbilitySpell
 
     public override async void OnAbilityStarted()
     {
-        if (AbilityActive()) return;
+        if (await IsAbilityActive()) return;
 
         base.OnAbilityStarted();
 
@@ -44,13 +43,21 @@ public class ParrySpell : AbilitySpell
     public override void OnAbilityEnd()
     {
         base.OnAbilityEnd();
-
         IsParrying = false;
+    }
+
+    public bool BlockDamage()
+    {
+        if (IsParrying) Parry();
+        
+        return IsParrying;
     }
 
     public virtual void Parry()
     {
         resources.AddSpellCharges(1);
+        OnAbilityEnd();
     }
 
+    
 }

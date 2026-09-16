@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -8,30 +9,50 @@ public class LevelGenerator : MonoBehaviour
     // per level script. Handles level generation. Painting the level will be moved to a seperate script later on.
 
     public int[,] WORLDGRID { get; private set; }
+    [SerializeField] Vector3Int LevelSize; // the size of the level
 
+    [Header("Seed")]
     public int SEED;
     [SerializeField] bool RandomSeed;
+
     [SerializeField] bool OverwriteCurrent = true;
 
+    [Header("Corrdiors")]
+    [SerializeField, Tooltip("How large a room needs to be before it can have multiple corridors")] int corridorThreshold;
+    [SerializeField] int minRoomSize;
+    List<ProceduralRoom> debugRooms;
+
     [Header("Tilemap")]
-
     [SerializeField] Tilemap Tilemap;
-    [SerializeField] Vector3Int LevelSize; // the size of the level
-    [SerializeField] int TileBufferAmount; // the amount of tiles that spawn around the level
-    BoundsInt WorldSize;
-
-    CAGenerator Biome;
-    PermenentRooms PrefabRooms;
-
     [SerializeField] Tile tile;
 
-    public static Action<int[,]> GenerateMap;
-    public static Action<int[,]> PaintMap;
+    public bool DEBUG;
+
+    CAGenerator Biome;
+    BFSAlgorithm BFSAlgorithm;
+    FloodFillAlgorithm FloodFill;
+    RemoveSmallRooms RemoveSmallRooms;
+    PlacePresetRooms PrefabRooms;
+    List<PremadeRoom> RoomsToPaint;
+
+    private void Awake()
+    {
+        neighbours = new Vector2Int[]
+        {
+            new(1,0),
+            new(0,1),
+            new(-1,0),
+            new(0,-1),
+        };
+}
 
     private void Start()
     {
         Biome = GetComponent<CAGenerator>();
-        PrefabRooms = GetComponent<PermenentRooms>();
+        PrefabRooms = GetComponent<PlacePresetRooms>();
+        BFSAlgorithm = GetComponent<BFSAlgorithm>();
+        FloodFill = GetComponent<FloodFillAlgorithm>();
+        RemoveSmallRooms = GetComponent<RemoveSmallRooms>();
     }
     private void Update()
     {
@@ -44,64 +65,74 @@ public class LevelGenerator : MonoBehaviour
     [ContextMenu("Generate Level")]
     public void GenerateLevel()
     {
-        WorldSize = new BoundsInt // creates a boundsint of the total worldsize, buffer included
-            (
-                new(0, 0, 0),
-                new(LevelSize.x + (TileBufferAmount * 2), LevelSize.y + (TileBufferAmount * 2), 1)
-            );
+        WORLDGRID = new int[LevelSize.x, LevelSize.y];
 
         if (OverwriteCurrent) ResetLevel();
-        CreateWorldGrid();
 
-        MergeGridToWorldGrid(PrefabRooms.PlacePrefabRooms(WorldSize, TileBufferAmount, WORLDGRID), Vector3Int.zero);
+        RoomsToPaint = new List<PremadeRoom>();
+
+        /*foreach (PremadeRoom room in PrefabRooms.PlaceRooms(WORLDGRID))
+        {
+            RoomsToPaint.Add(room);
+        }*/
 
         SEED = RandomSeed? UnityEngine.Random.Range(1,999) : SEED; //generates a seed if randomseed is true
-        MergeGridToWorldGrid(
-            Biome.StartGeneration(WORLDGRID, new(new(TileBufferAmount, TileBufferAmount), LevelSize), SEED, out Vector3Int start),
-            start);
+
+        MergeGridToWorldGrid(Biome.StartGeneration(new(Vector3Int.zero, LevelSize), SEED, this));
+
+        RemoveSmallRooms.RemoveRooms(FloodFill.FloodFill(WORLDGRID), WORLDGRID, minRoomSize);
+
+        debugRooms = FloodFill.FloodFill(WORLDGRID);
+        BFSAlgorithm.CreateBFSAlgorithm(FloodFill.FloodFill(WORLDGRID), WORLDGRID);
 
         PaintLevel();
     }
 
-    void MergeGridToWorldGrid(int[,] grid, Vector3Int start)
+    void MergeGridToWorldGrid(int[,] grid)
     {
         for (int x = 0;  x < grid.GetLength(0); x++)
         {
             for(int y = 0; y < grid.GetLength(1); y++)
             {
-                if (WORLDGRID[x + start.x, y + start.y] == (int)TileType.air) continue;
-                WORLDGRID[x + start.x, y + start.y] = grid[x, y];
+                //if (WORLDGRID[x, y] == (int)TileType.air) continue;
+                WORLDGRID[x, y] = grid[x, y];
             }
         }
     }
+
+    // TO DO
+    // Painting levels
 
     private void PaintLevel() // will move to a seperate script later
     {     
-        foreach (var pos in WorldSize.allPositionsWithin)
+        for (int x = 0; x < LevelSize.x; x++)
         {
-            if (Tilemap.GetTile(pos) != null) continue;
-            
-            switch (WORLDGRID[pos.x, pos.y])
+            for (int y = 0; y < LevelSize.y; y++)
             {
-                case (int)TileType.wall:
-                    tile.color = Color.white;
-                    Tilemap.SetTile(pos, tile);
-                    break;
+                Vector3Int pos = new(x, y);
 
-                case (int)TileType.corridor:
-                    tile.color = Color.darkGray;
-                    Tilemap.SetTile(pos, tile);
-                    break;
+                if (Tilemap.GetTile(pos) != null) continue;
 
-                case (int)TileType.air:
-                    Tilemap.SetTile(pos, null);
-                    break;
+                switch (WORLDGRID[pos.x, pos.y])
+                {
+                    case (int)TileType.wall:
+                        tile.color = Color.white;
+                        Tilemap.SetTile(pos, tile);
+                        break;
+
+                    case (int)TileType.corridor:
+                        tile.color = Color.darkGray;
+                        Tilemap.SetTile(pos, tile);
+                        break;
+
+                    case (int)TileType.air:
+                        Tilemap.SetTile(pos, null);
+                        break;
+                }
             }
         }
-
-        tile.color = Color.red;
-        Tilemap.SetTile(WorldSize.max, tile);
     }
+
     void ResetLevel()
     {
         foreach (Transform t in transform)
@@ -110,22 +141,97 @@ public class LevelGenerator : MonoBehaviour
         }
     }
 
-    void CreateWorldGrid() // creates the world grid based on the current tilemap. Allows for tiles to be placed in editor.
+    public List<Vector2Int> GetNeighboursOfTile(Vector2Int tile, TileType searchedTile = TileType.none)
     {
-        WORLDGRID = new int[WorldSize.size.x, WorldSize.size.y];
+        List<Vector2Int> n = new();
 
-        foreach (var pos in WorldSize.allPositionsWithin)
+        foreach (var neighbour in neighbours)
         {
-            if (Tilemap.GetTile(new(pos.x, pos.y, 0)) != null) WORLDGRID[pos.x, pos.y] = (int)TileType.air;
-            else WORLDGRID[pos.x, pos.y] = (int)TileType.wall;
+            int posX = Mathf.Clamp(tile.x + neighbour.x, 0, WORLDGRID.GetLength(0)-1);
+            int posY = Mathf.Clamp(tile.y + neighbour.y, 0, WORLDGRID.GetLength(1)-1);
+
+            if ((!n.Contains(neighbour)) &&
+                (searchedTile == TileType.none || WORLDGRID[posX, posY] == (int)searchedTile))
+            {
+                n.Add(new(posX, posY));
+            }
+        }
+
+        return n;
+    }
+
+    public TileType GetTypeOfTile(Vector2Int tile)
+    {
+        return (TileType)WORLDGRID[tile.x, tile.y];
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (!DEBUG) return;
+        if (debugRooms.Count == 0) return;
+
+        foreach (var room in debugRooms)
+        {
+            Gizmos.color = new Color(UnityEngine.Random.value, UnityEngine.Random.value, UnityEngine.Random.value);
+            foreach (Vector2 tile in room.TilesInRoom)
+            {
+                Gizmos.DrawCube(new(tile.x + 0.5f, tile.y + 0.5f), Vector3.one);
+            }
+
+            Gizmos.color = Color.red;
+            Gizmos.DrawCube(new(room.CenterTile.x + 0.5f, room.CenterTile.y + 0.5f), Vector3.one);
         }
     }
 
+    public Vector2Int[] neighbours { get; private set; }
+}
+
+public struct ProceduralRoom
+{
+    public List<Vector2Int> TilesInRoom;
+    public Vector2Int CenterTile;
+    
+    // corridors
+    public List<ProceduralRoom> Connections;
+    public int AmountOfCorridors;
+
+    public ProceduralRoom(List<Vector2Int> tilesInRoom)
+    {
+        TilesInRoom = tilesInRoom;
+        CenterTile = GetRoomCenter(tilesInRoom);
+        AmountOfCorridors = CorridorAmount(tilesInRoom.Count);
+        Connections = new List<ProceduralRoom>();
+
+
+        Vector2Int GetRoomCenter(List<Vector2Int> room)
+        {
+            int x = 0, y = 0;
+            foreach (var p in room)
+            {
+                x += p.x;
+                y += p.y;
+            }
+            return new Vector2Int(x / room.Count, y / room.Count);
+        }
+
+        int CorridorAmount(int roomSize)
+        {
+            // shouldn't be magic numbers but I don't know how to fix that
+            /*if (roomSize < 15) return 1;
+            else if (roomSize >= 15) return 2;
+            else if (roomSize >= 30) return 3;*/
+            
+            return 1;
+        }
+    }
+
+   
 }
 
 public enum TileType
 {
     air,
     wall,
-    corridor
+    corridor,
+    none
 }

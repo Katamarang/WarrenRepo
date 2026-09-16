@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public abstract class Spell : ScriptableObject, IVariableValues
+public abstract class Spell : MonoBehaviour, IVariableValues
 {
     [Header("Spell")]
     public string Name;
@@ -11,9 +11,9 @@ public abstract class Spell : ScriptableObject, IVariableValues
     [Space(10)]
     public Sprite IconSprite;
 
-    protected EntitySpell EntitySpell;
+    protected EntitySpells EntitySpell;
 
-    public virtual void Initialised(EntitySpell spell) 
+    public virtual void Initialised(EntitySpells spell) 
     { 
         EntitySpell = spell;
 
@@ -27,8 +27,21 @@ public abstract class Spell : ScriptableObject, IVariableValues
     public virtual void UpdateValues() { }
 }
 
-public interface IAdjustValue { public float AdjustValue(float initialValue); }
-public interface IApplyStatus { public DamageType ApplyStatusEffect(); }
+//public interface IAdjustValue { public float AdjustValue(float initialValue); }
+//public interface IApplyStatus { public DamageType ApplyStatusEffect(); }
+
+#region Weapon Mods
+public interface IAdjustWeaponDamage { public float AdjustWeaponDamage(float initialDmg); }
+public interface IAdjustWeaponRadius { public float AdjustWeaponRadius(float initialRad); }
+public interface IAdjustWeaponDuration { public float AdjustWeaponDuration(float initialSpd); }
+public interface IAdjustWeaponCooldown { public float AdjustWeaponCooldown(float initialCld); }
+public interface IAdjustWeaponStatus { public StatusEffect ApplyWeaponStatus(); }
+public interface IBlockDamage { public bool BlockDamage(); }
+#endregion
+
+#region Player Mods
+public interface IAdjustPlayerSpeed {  public float AdjustPlayerSpeed(float initialSpd); }
+#endregion
 
 public enum DamageType
 {
@@ -36,24 +49,4 @@ public enum DamageType
     Fire,
     Lightning,
     Poison
-}
-
-public enum ModType
-{
-    None,
-    Weapon,
-    Parry,
-    Spell,
-    Player,
-    World
-}
-
-public enum StatType
-{
-    Duration,
-    Cooldown,
-    Radius,
-    Speed,
-    Damage,
-    Status
 }

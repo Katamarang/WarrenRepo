@@ -9,13 +9,13 @@ TagManager:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - Hitbox
+  - Player
   - Water
   - UI
   - Enemy
-  - EnemyHurtbox
-  - Player
-  - PlayerHurtbox
+  - Hurtbox
+  - Hitbox
+  - 
   - 
   - 
   - 

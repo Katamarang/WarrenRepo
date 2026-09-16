@@ -6,11 +6,18 @@ public abstract class StatusEffect : MonoBehaviour
     [SerializeField] protected float effectLength;
     
     protected EntityHealth EntityHealth; // the target of the status effect
+    protected EntityStatus EntityStatus; // the target of the status effect
     protected float time;
 
-    public virtual void OnStatusApplied(EntityHealth entity)
+    bool running;
+
+    public virtual void OnStatusApplied(EntityStatus entity)
     {
-        EntityHealth = entity;
+        if (running) { OnStatusReapplied(); return; }
+
+        EntityHealth = entity.GetComponent<EntityHealth>();
+        EntityStatus = entity;
+        running = true;
     }
 
     public virtual void OnStatusReapplied() { }
@@ -29,6 +36,8 @@ public abstract class StatusEffect : MonoBehaviour
     public virtual void OnStatusEnd()
     {
         time = 0;
-        gameObject.SetActive(false);
+        running = false;
+
+        EntityStatus.RemoveStatusEffect(this);
     }
 }

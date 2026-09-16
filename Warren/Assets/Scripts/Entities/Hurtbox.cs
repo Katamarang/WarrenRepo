@@ -2,31 +2,21 @@ using UnityEngine;
 using UltEvents;
 using System.Collections.Generic;
 
-public class Hurtbox : MonoBehaviour, IVariableValues
+public class Hurtbox : MonoBehaviour
 {
-    [SerializeField] UltEvent<int, List<IApplyStatus>> OnHitEvent;
-    ParrySpell canParry;
-    EntitySpell spell;
+    public Target Source;
+    [SerializeField] UltEvent<int, List<StatusEffect>> OnHitEvent;
+    EntitySpells spell;
 
-    private void Awake() { spell = GetComponentInParent<EntitySpell>(); }
+    private void Awake() { spell = GetComponentInParent<EntitySpells>(); }
 
-    private void OnEnable() { spell.UpdateValues += UpdateValues; }
-
-    private void OnDisable() { spell.UpdateValues -= UpdateValues; }
-
-    public void OnHit(int damage, List<IApplyStatus> statuseffects)
+    public void OnHit(HitInfo hitInfo)
     {
-        if (canParry && canParry.IsParrying)
+        foreach (IBlockDamage block in spell.GetSpellsOfType<IBlockDamage>())
         {
-            canParry.Parry();
-            return;
+            if (block.BlockDamage()) return;
         }
         
-        OnHitEvent?.Invoke(damage, statuseffects);
-    }
-
-    public void UpdateValues()
-    {
-        spell.ContainsSpell<ParrySpell>(out canParry);
+        OnHitEvent?.Invoke(hitInfo.Damage, hitInfo.Effects);
     }
 }

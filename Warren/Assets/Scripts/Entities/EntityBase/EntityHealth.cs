@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UltEvents;
 
 public class EntityHealth : Entity
 {
@@ -11,20 +12,11 @@ public class EntityHealth : Entity
     public int MaxHealth;
     public int CurrentHealth = 50;
 
-    Dictionary<DamageType, StatusEffect> Status;
-    
-    [SerializeField] Transform statusContainer;
+    [SerializeField] UltEvent OnEntityDeath;
 
     private void Awake()
     {
         CurrentHealth = MaxHealth;
-
-        Status = new Dictionary<DamageType, StatusEffect>()
-        {
-            {DamageType.Fire, statusContainer.GetComponentInChildren<BurningStatus>(true) },
-            {DamageType.Lightning, statusContainer.GetComponentInChildren<ShockedStatus>(true) },
-            {DamageType.Poison, statusContainer.GetComponentInChildren<PoisonStatus>(true) },
-        };
     }
 
     public void Load()
@@ -38,27 +30,9 @@ public class EntityHealth : Entity
         if (CurrentHealth <= 0) { print(gameObject.name + " Death"); OnDeath(); }
     }
 
-    public void ApplyStatusEffect(List<IApplyStatus> statuses)
-    {
-        foreach (IApplyStatus stat in statuses)
-        {
-            StatusEffect status = Status[stat.ApplyStatusEffect()];
-
-            if (!status.gameObject.activeInHierarchy)
-            {
-                status.gameObject.SetActive(true);
-                status.OnStatusApplied(this);
-            }
-            else
-            {
-                status.OnStatusReapplied();
-            }
-        }
-    }
-
     public void OnDeath()
     {
-        
+        OnEntityDeath?.Invoke();
     }  
 
 }

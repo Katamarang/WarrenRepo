@@ -1,14 +1,13 @@
 using System;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "New Spell", menuName = "Spells/Abilities/Spells/Base Spell")]
 public class SpellSpell : AbilitySpell
 {
     EntityResource resources;
 
     [SerializeField] float SpellCost;
 
-    public override void Initialised(EntitySpell spell)
+    public override void Initialised(EntitySpells spell)
     {
         resources = spell.GetComponent<EntityResource>();
         base.Initialised(spell);
@@ -28,7 +27,7 @@ public class SpellSpell : AbilitySpell
 
     public override async void OnAbilityStarted()
     {
-        if (AbilityActive()) return;
+        if (await IsAbilityActive()) return;
         if (resources.GetSpellCharges() < SpellCost) return;
 
         base.OnAbilityStarted();

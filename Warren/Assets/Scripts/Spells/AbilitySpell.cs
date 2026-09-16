@@ -7,12 +7,12 @@ public class AbilitySpell : Spell
     // ability spells are those that require input from the player.
 
     [Header("Ability")]
-    [SerializeField] protected ModType AbilityType;
-    [SerializeField] float baseAbilityDuration;
+    [SerializeField] protected float baseAbilityDuration;
     protected float finalAbilityDuration;
-    [SerializeField] float baseAbilityCooldown;
+    [SerializeField] protected float baseAbilityCooldown;
     protected float finalAbilityCooldown;
     bool isAbilityActive;
+    [SerializeField] float bufferFrames;
 
     [Header("Animation")]
     [SerializeField] DirectionalAnim animationClips;
@@ -20,19 +20,13 @@ public class AbilitySpell : Spell
     [SerializeField] string triggerName;
 
     protected EntityInput EntityInput;
-    PlayerMovement EntityMovement;
+    protected EntityMovement EntityMovement;
     
     PlayerAnimator Animator;
 
-    public override void UpdateValues()
-    {
-        finalAbilityDuration = EntitySpell.AdjustValue(baseAbilityDuration, AbilityType, StatType.Duration);
-        finalAbilityCooldown = EntitySpell.AdjustValue(baseAbilityCooldown, AbilityType, StatType.Cooldown);
-    }
-
-    public override void Initialised(EntitySpell spell)
+    public override void Initialised(EntitySpells spell)
     {     
-        EntityMovement = spell.GetComponent<PlayerMovement>();
+        EntityMovement = spell.GetComponent<EntityMovement>();
         EntityInput = spell.GetComponent<EntityInput>();
 
         Animator = spell.GetComponent<PlayerAnimator>();
@@ -48,12 +42,18 @@ public class AbilitySpell : Spell
         Animator.SetAnimTrigger(triggerName);
     }
 
-    protected bool AbilityActive()
+    protected async Awaitable<bool> IsAbilityActive()
     {
-        return isAbilityActive;
+        for (float i = 0; i < bufferFrames; i += Time.deltaTime)
+        {
+            if (!isAbilityActive) return false;
+            await Awaitable.WaitForSecondsAsync(Time.deltaTime);
+        }
+              
+        return true;
     }
 
-    public virtual void OnAbilityEnded() { OnAbilityEnd(); }
+    public virtual void OnAbilityReleased() { OnAbilityEnd(); }
 
     public virtual void OnAbilityEnd()
     {

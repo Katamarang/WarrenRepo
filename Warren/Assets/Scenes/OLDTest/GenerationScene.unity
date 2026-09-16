@@ -181,11 +181,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CAGenerator
   RandomTileChance: 0.5
-  Scale: 13
+  Scale: 15
   NeighbourRequirement: 4
-  Passes: 3
-  minRoomSize: 6
-  corridorThreshold: 15
+  Passes: 1
+  minRoomSize: 4
 --- !u!114 &130414421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,13 +197,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c4802282050e9f4396aa8912eb42ab5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelGenerator
+  LevelSize: {x: 100, y: 100, z: 1}
   SEED: 0
   RandomSeed: 1
   OverwriteCurrent: 1
+  corridorThreshold: 45
   Tilemap: {fileID: 438643895}
-  LevelSize: {x: 50, y: 50, z: 1}
-  TileBufferAmount: 0
   tile: {fileID: 11400000, guid: 502681ec940724242ba5d78d7d3a7e22, type: 2}
+  ShowDebug: 0
 --- !u!114 &130414422
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,8 +217,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ef4ebef4569ce8d48840f32729f64214, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PermenentRooms
-  PrefabRooms:
-  - {fileID: 11400000, guid: 6b5823e1e16dae148bae5731458fb438, type: 2}
+  PresetRooms: []
   EntranceRoom: 
   ArtefactRoom: 
   Floormap: {fileID: 438643895}

@@ -1,22 +1,29 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-[CreateAssetMenu(fileName = "New Melee Weapon", menuName = "Spells/Abilities/Weapons/Melee Weapon")]
 public class MeleeWeapon : WeaponSpell
 {
+    [Header("Melee Weapon")]
+    [SerializeField] float launchPower;
+
+    [SerializeField] Animator hitboxAnimator;
+
     public override async void OnAbilityStarted()
     {
-        if (AbilityActive()) return;
+        if (await IsAbilityActive()) return;
         
         base.OnAbilityStarted();
-        
-        foreach (Collider2D hit in Physics2D.OverlapCircleAll(EntitySpell.transform.position, finalRadius, IsAttacking))
-        {
-            if (!hit.TryGetComponent<Hurtbox>(out Hurtbox hurtbox)) continue;
 
-            OnHit(hurtbox);
-        }
+        hitboxAnimator.SetFloat("FaceX", EntityMovement._facing.x);
+        hitboxAnimator.SetFloat("FaceY", EntityMovement._facing.y);
+        hitboxAnimator.SetTrigger("Play");
+
+        EntityMovement.LaunchTowardsFacing(launchPower);
 
         await BeginCooldown();
     }
+
+    //TO DO
+    // Implement Combos+
+
 }

@@ -12,7 +12,7 @@ public class EnemyStatBock : ScriptableObject
     [Header("Cards")]
     public WeaponSpell WeaponCard;
     public int ModCardAmount;
-    public List<ModifierSpell> CardPool;
+    public List<Spell> CardPool;
 
     [Space(20)]
     public AnimatorOverrideController AnimatorOverride;
