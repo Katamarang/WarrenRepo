@@ -17,14 +17,11 @@ public class LevelGenerator : MonoBehaviour
 
     [SerializeField] bool OverwriteCurrent = true;
 
-    [Header("Corrdiors")]
+    [Header("Corridiors")]
     [SerializeField, Tooltip("How large a room needs to be before it can have multiple corridors")] int corridorThreshold;
     [SerializeField] int minRoomSize;
     List<ProceduralRoom> debugRooms;
 
-    [Header("Tilemap")]
-    [SerializeField] Tilemap Tilemap;
-    [SerializeField] Tile tile;
 
     public bool DEBUG;
 
@@ -33,7 +30,9 @@ public class LevelGenerator : MonoBehaviour
     FloodFillAlgorithm FloodFill;
     RemoveSmallRooms RemoveSmallRooms;
     PlacePresetRooms PrefabRooms;
-    List<PremadeRoom> RoomsToPaint;
+    LevelPainter LevelPainter;
+
+    //List<PremadeRoom> RoomsToPaint;
 
     private void Awake()
     {
@@ -53,6 +52,7 @@ public class LevelGenerator : MonoBehaviour
         BFSAlgorithm = GetComponent<BFSAlgorithm>();
         FloodFill = GetComponent<FloodFillAlgorithm>();
         RemoveSmallRooms = GetComponent<RemoveSmallRooms>();
+        LevelPainter = GetComponent<LevelPainter>();
     }
     private void Update()
     {
@@ -69,7 +69,7 @@ public class LevelGenerator : MonoBehaviour
 
         if (OverwriteCurrent) ResetLevel();
 
-        RoomsToPaint = new List<PremadeRoom>();
+        //RoomsToPaint = new List<PremadeRoom>();
 
         /*foreach (PremadeRoom room in PrefabRooms.PlaceRooms(WORLDGRID))
         {
@@ -85,7 +85,7 @@ public class LevelGenerator : MonoBehaviour
         debugRooms = FloodFill.FloodFill(WORLDGRID);
         BFSAlgorithm.CreateBFSAlgorithm(FloodFill.FloodFill(WORLDGRID), WORLDGRID);
 
-        PaintLevel();
+        LevelPainter.PaintLevel(WORLDGRID);
     }
 
     void MergeGridToWorldGrid(int[,] grid)
@@ -100,45 +100,11 @@ public class LevelGenerator : MonoBehaviour
         }
     }
 
-    // TO DO
-    // Painting levels
-
-    private void PaintLevel() // will move to a seperate script later
-    {     
-        for (int x = 0; x < LevelSize.x; x++)
-        {
-            for (int y = 0; y < LevelSize.y; y++)
-            {
-                Vector3Int pos = new(x, y);
-
-                if (Tilemap.GetTile(pos) != null) continue;
-
-                switch (WORLDGRID[pos.x, pos.y])
-                {
-                    case (int)TileType.wall:
-                        tile.color = Color.white;
-                        Tilemap.SetTile(pos, tile);
-                        break;
-
-                    case (int)TileType.corridor:
-                        tile.color = Color.darkGray;
-                        Tilemap.SetTile(pos, tile);
-                        break;
-
-                    case (int)TileType.air:
-                        Tilemap.SetTile(pos, null);
-                        break;
-                }
-            }
-        }
-    }
+    
 
     void ResetLevel()
     {
-        foreach (Transform t in transform)
-        {
-            t.GetComponent<Tilemap>().ClearAllTiles();
-        }
+        LevelPainter.ResetLevel();
     }
 
     public List<Vector2Int> GetNeighboursOfTile(Vector2Int tile, TileType searchedTile = TileType.none)
@@ -217,11 +183,11 @@ public struct ProceduralRoom
         int CorridorAmount(int roomSize)
         {
             // shouldn't be magic numbers but I don't know how to fix that
-            /*if (roomSize < 15) return 1;
+            if (roomSize < 15) return 1;
             else if (roomSize >= 15) return 2;
-            else if (roomSize >= 30) return 3;*/
-            
-            return 1;
+            else if (roomSize >= 30) return 3;
+
+            return 4;
         }
     }
 
@@ -232,6 +198,5 @@ public enum TileType
 {
     air,
     wall,
-    corridor,
     none
 }

@@ -96,8 +96,6 @@ public class BFSAlgorithm : MonoBehaviour
 
                     frontier.Enqueue(next, priotity);
                     cameFrom[next] = current;
-
-                    Debug.DrawLine(new(current.x + 0.5f, current.y + 0.5f), new(next.x + 0.5f, next.y + 0.5f), Color.red, 3);
                 }
             }
         }
