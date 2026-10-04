@@ -6,6 +6,7 @@ public class CAGenerator : MonoBehaviour
 {
     // Algorithm that uses cellular automata to generate cave like structures.
     [Header("Cellular Automata")]
+    [SerializeField, Range(0, 1)] float RandomTileArea;
     [SerializeField, Range(0, 1)] float RandomTileChance;
     [SerializeField] float Scale = 20f;
     [SerializeField] int NeighbourRequirement;
@@ -15,17 +16,17 @@ public class CAGenerator : MonoBehaviour
     int[,] newCache;
 
     int seed;
-    BoundsInt bounds;
+    Vector3Int size;
     LevelGenerator levelGenerator;
 
-    public int[,] StartGeneration(BoundsInt bounds, int seed, LevelGenerator generator)
+    public int[,] StartGeneration(Vector3Int size, int seed, LevelGenerator generator)
     {
-        this.bounds = bounds;
+        this.size = size;
         this.seed = seed;
         levelGenerator = generator;
 
-        gridCache = new int[bounds.size.x,bounds.size.y];
-        newCache = new int[bounds.size.x, bounds.size.y];
+        gridCache = new int[size.x, size.y];
+        newCache = new int[size.x, size.y];
 
         GenerateRandomTiles(); // uses perlin noise to generate random tiles
         SmoothGeneration(); // uses cellular automata to smooth the generated tiles
@@ -35,29 +36,42 @@ public class CAGenerator : MonoBehaviour
 
     public void GenerateRandomTiles()
     {
-        foreach (var pos in bounds.allPositionsWithin)
+        for (int x = 0; x < size.x; x++)
         {
-            Vector3Int localPos = pos - bounds.min;
-            
-            float xCoord = (float)pos.x / bounds.size.x * Scale + seed;
-            float yCoord = (float)pos.y / bounds.size.y * Scale + seed;
+            for (int y = 0; y < size.y; y++)
+            {
 
-            gridCache[localPos.x, localPos.y] = Mathf.PerlinNoise(xCoord, yCoord) 
-                < RandomTileChance ? (int)TileType.wall : (int)TileType.air; // uses perlin noise to determine the tile type.
+                Vector3Int localPos = new Vector3Int(x, y);
+
+                float xCoord = (float)x / size.x * Scale + seed;
+                float yCoord = (float)y / size.y * Scale + seed;
+
+                bool tileChance = Mathf.PerlinNoise(xCoord, yCoord) < RandomTileArea;
+
+                if (tileChance)
+                {
+                    gridCache[localPos.x, localPos.y] = UnityEngine.Random.value < RandomTileChance ?
+                        (int)TileType.wall : (int)TileType.air;
+                }
+                // uses perlin noise to determine the tile type.
+            }
         }
     }
 
-    private void SmoothGeneration()
+    public void SmoothGeneration()
     {
         for (int i = 0; i < Passes; i++)
         {
-            foreach (Vector3Int pos in bounds.allPositionsWithin)
+            for (int x = 0; x < size.x; x++)
             {
-                AdjustCell(pos);
+                for (int y = 0; y < size.x; y++)
+                {
+                    AdjustCell(new Vector3Int(x, y));
+                }
             }
-
+         
             gridCache = newCache;
-            newCache = new int[bounds.size.x, bounds.size.y];
+            newCache = new int[size.x, size.y];
         }
     }
 
@@ -67,20 +81,16 @@ public class CAGenerator : MonoBehaviour
         foreach (Vector3Int neighbour in levelGenerator.neighbours)
         {
             Vector3Int t = tile + neighbour;
+            t = ClampValue(t);
 
-            if (t.x < bounds.min.x || t.x >= bounds.max.x) { continue; }
-            if (t.y < bounds.min.y || t.y >= bounds.max.y) { continue; }
-
-            Vector3Int newTile = t - bounds.min;
-
-            int getTile = gridCache[newTile.x, newTile.y];
+            int getTile = gridCache[t.x, t.y];
             if (getTile == (int)TileType.air) // how many neighbours
             {
                 wallCount++;
             }
         }
 
-        tile -= bounds.min;
+        //tile -= bounds.min;
 
         // if wallCount is greater than the requirement, make it air, if its less, make it wall, otherwise keep it the same.
         if (wallCount > NeighbourRequirement) { newCache[tile.x, tile.y] = (int)TileType.air; }
@@ -88,5 +98,13 @@ public class CAGenerator : MonoBehaviour
         else { newCache[tile.x, tile.y] = gridCache[tile.x, tile.y]; }
     }
 
-    
+    private Vector3Int ClampValue(Vector3Int t)
+    {
+        return new Vector3Int
+        ( 
+            Mathf.Clamp(t.x, 0, size.x - 1), 
+            Mathf.Clamp(t.y, 0, size.y - 1)
+        );        
+    }
+
 }

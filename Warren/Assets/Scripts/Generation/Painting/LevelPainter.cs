@@ -5,11 +5,11 @@ public class LevelPainter : MonoBehaviour
 {
     [SerializeField] TilemapLayer[] TilemapLayers;
 
-    public void PaintLevel(int[,] WORLDGRID)
+    public void PaintLevel(int[,] WORLDGRID, int seed)
     {
         foreach (var layer in TilemapLayers)
         {
-            layer.PaintLayer(WORLDGRID);
+            layer.PaintLayer(WORLDGRID, seed);
         }
     }
 

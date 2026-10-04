@@ -69,23 +69,18 @@ public class LevelGenerator : MonoBehaviour
 
         if (OverwriteCurrent) ResetLevel();
 
-        //RoomsToPaint = new List<PremadeRoom>();
-
-        /*foreach (PremadeRoom room in PrefabRooms.PlaceRooms(WORLDGRID))
-        {
-            RoomsToPaint.Add(room);
-        }*/
-
         SEED = RandomSeed? UnityEngine.Random.Range(1,999) : SEED; //generates a seed if randomseed is true
 
-        MergeGridToWorldGrid(Biome.StartGeneration(new(Vector3Int.zero, LevelSize), SEED, this));
+        MergeGridToWorldGrid(Biome.StartGeneration(LevelSize, SEED, this));
 
         RemoveSmallRooms.RemoveRooms(FloodFill.FloodFill(WORLDGRID), WORLDGRID, minRoomSize);
 
         debugRooms = FloodFill.FloodFill(WORLDGRID);
         BFSAlgorithm.CreateBFSAlgorithm(FloodFill.FloodFill(WORLDGRID), WORLDGRID);
 
-        LevelPainter.PaintLevel(WORLDGRID);
+        Biome.SmoothGeneration();
+
+        LevelPainter.PaintLevel(WORLDGRID, SEED);
     }
 
     void MergeGridToWorldGrid(int[,] grid)

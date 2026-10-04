@@ -11,7 +11,7 @@ public abstract class TilemapLayer : MonoBehaviour
         tilemap = GetComponent<Tilemap>();
     }
 
-    public virtual void PaintLayer(int[,] WorldGrid)
+    public virtual void PaintLayer(int[,] WorldGrid, int seed)
     {
         WORLDGRID = WorldGrid;
     }

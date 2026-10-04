@@ -1,6 +1,7 @@
 using System.Collections.Generic;
-using Utils;
 using UnityEngine;
+using Utils;
+using static UnityEngine.RuleTile.TilingRuleOutput;
 
 public class BFSAlgorithm : MonoBehaviour
 {
@@ -88,7 +89,7 @@ public class BFSAlgorithm : MonoBehaviour
 
             foreach (Vector2Int next in Generator.GetNeighboursOfTile(current))
             {
-                int newCost = costSoFar[current] + (int)Generator.GetTypeOfTile(next);
+                int newCost = costSoFar[current] + (int)Generator.GetTypeOfTile(next) * 2;
                 if (!costSoFar.ContainsKey(next) || newCost < costSoFar[next])
                 {
                     costSoFar[next] = newCost;
@@ -114,42 +115,27 @@ public class BFSAlgorithm : MonoBehaviour
         while (currentPath != Vector2Int.zero && currentPath != room.CenterTile)
         {
             currentPath = cameFrom[currentPath];
-            Map[currentPath.x, currentPath.y] = (int)TileType.air;
+            CarveSquare(currentPath);
         }
 
     }
-
-    private void SearchValidNeighbours(Queue<Vector2Int> frontier, Dictionary<Vector2Int, Vector2Int> cameFrom, Vector2Int current)
+    
+    private void CarveSquare(Vector2Int startingTile)
     {
-        foreach (var next in Generator.GetNeighboursOfTile(current))
+        foreach (Vector2Int dir in Square)
         {
-            if (cameFrom.ContainsKey(next)) continue;
+            int posX = Mathf.Clamp(startingTile.x + dir.x, 0, Map.GetLength(0) - 1);
+            int posY = Mathf.Clamp(startingTile.y + dir.y, 0, Map.GetLength(1) - 1);
 
-            frontier.Enqueue(next);
-            cameFrom[next] = current;
-
-            Debug.DrawLine(new(next.x + 0.5f, next.y + 0.5f), new(current.x + 0.5f, current.y + 0.5f), Color.red, 3);
+            Map[posX, posY] = (int)TileType.air;
         }
     }
 
-    bool IsValidRoomCenter(ProceduralRoom currentRoom, Vector2Int currentTile)
+    Vector2Int[] Square = new Vector2Int[]
     {
-        foreach (ProceduralRoom room in Rooms)
-        {
-            // if this room is the current room
-            if (room.Equals(currentRoom)) continue;
-
-            // if the current room is already connected to this room
-            if (currentRoom.Connections.Contains(room)) continue;
-
-            // if the current tile is the center of a room
-            if (room.CenterTile != currentTile) continue; 
-
-            currentRoom.Connections.Add(room);
-            room.Connections.Add(currentRoom);
-            return true;
-        }
-
-        return false;
-    }
+        Vector2Int.zero,
+        Vector2Int.right,
+        Vector2Int.down,
+        new Vector2Int(1,-1)
+    };
 }

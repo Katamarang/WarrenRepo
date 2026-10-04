@@ -43,9 +43,9 @@ public class TM_DisplayLayer : TilemapLayer
         };
     }
 
-    public override void PaintLayer(int[,] WorldGrid)
+    public override void PaintLayer(int[,] WorldGrid, int seed)
     {
-        base.PaintLayer(WorldGrid);
+        base.PaintLayer(WorldGrid, seed);
 
         for (int x = 0; x < WorldGrid.GetLength(0) - 1; x++)
         {
